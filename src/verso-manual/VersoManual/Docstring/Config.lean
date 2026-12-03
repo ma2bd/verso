@@ -29,6 +29,11 @@ register_option verso.docstring.showPropDefs : Bool := {
   descr := "Whether to display the defining body of `Prop`-valued definitions (`def` and `abbrev`) alongside their signature."
 }
 
+register_option verso.docstring.showTypeDefs : Bool := {
+  defValue := false
+  descr := "Whether to display the defining body of `Type`-valued definitions (`def` and `abbrev` returning `Type u` or `Sort u` other than `Prop`) alongside their signature."
+}
+
 namespace Verso.Genre.Manual.Docstring
 
 def getElabMarkdown [Monad m] [MonadOptions m] : m Bool := do
@@ -42,3 +47,6 @@ def getAllowMissing [Monad m] [MonadOptions m] : m Bool := do
 
 def getShowPropDefs [Monad m] [MonadOptions m] : m Bool := do
   return (← getOptions).get verso.docstring.showPropDefs.name verso.docstring.showPropDefs.defValue
+
+def getShowTypeDefs [Monad m] [MonadOptions m] : m Bool := do
+  return (← getOptions).get verso.docstring.showTypeDefs.name verso.docstring.showTypeDefs.defValue
