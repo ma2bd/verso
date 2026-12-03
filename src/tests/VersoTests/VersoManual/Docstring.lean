@@ -35,3 +35,107 @@ to strip when rendering a docstring's code block.
 /-- info: 2 -/
 #test_msgs in
 #eval indentColumn "   abc\n\n  def\n    a"
+
+/-! ## Tests for `verso.docstring.showPropDefs` (`isPropDef` and `Signature.forName`) -/
+
+section ShowPropDefs
+
+/-- Simple predicate. -/
+def symEq {α : Type} (x y : α) : Prop := x = y ∧ y = x
+
+/-- Point-free predicate. -/
+def isZeroPF : Nat → Prop := fun n => n = 0
+
+/-- Quantified predicate. -/
+def leAll (n : Nat) : Prop := ∀ m : Nat, n ≤ m
+
+/-- Pattern-matching predicate. -/
+def optPos : Option Nat → Prop
+  | none => True
+  | some n => n > 0
+
+/-- Structurally recursive predicate. -/
+def allPos : List Nat → Prop
+  | [] => True
+  | x :: xs => x > 0 ∧ allPos xs
+
+/-- Well-founded recursive predicate. -/
+def wfPred (n : Nat) : Prop :=
+  if n = 0 then True else wfPred (n / 2)
+
+/-- Abbrev predicate. -/
+abbrev myAbbrev (n : Nat) : Prop := n = 0
+
+/-- Alias of `Prop`. -/
+abbrev MyProp := Prop
+
+/-- Predicate returning a `Prop` alias. -/
+def aliasPred (n : Nat) : MyProp := n > 0
+
+/-- Set-like non-`Prop` alias. -/
+def MySet (α : Type) := α → Prop
+
+/-- Value returning a set-like alias (not syntactically `Prop`). -/
+def emptyMySet : MySet Nat := fun _ => False
+
+/-- Non-`Prop` computable def. -/
+def double (n : Nat) : Nat := n + n
+
+/-- Theorem (not a `def`). -/
+theorem zeroEq : 0 = 0 := rfl
+
+open Lean Verso.Genre.Manual.Block.Docstring in
+/--
+info: symEq: isPropDef=true
+isZeroPF: isPropDef=true
+leAll: isPropDef=true
+optPos: isPropDef=true
+allPos: isPropDef=true
+wfPred: isPropDef=true
+myAbbrev: isPropDef=true
+aliasPred: isPropDef=true
+emptyMySet: isPropDef=false
+double: isPropDef=false
+zeroEq: isPropDef=false
+-/
+#test_msgs in
+#eval show MetaM Unit from do
+  for c in [``symEq, ``isZeroPF, ``leAll, ``optPos, ``allPos, ``wfPred,
+            ``myAbbrev, ``aliasPred, ``emptyMySet, ``double, ``zeroEq] do
+    IO.println s!"{c.getString!}: isPropDef={← isPropDef c}"
+
+open Lean Verso.Genre.Manual.Block.Docstring in
+/--
+info: Verso.Tests.VersoManual.Docstring.symEq {α : Type} (x y : α) : Prop
+---
+Verso.Tests.VersoManual.Docstring.symEq {α : Type} (x y : α) : Prop :=
+  x = y ∧ y = x
+-/
+#test_msgs in
+#eval show MetaM Unit from do
+  let s0 ← Signature.forName ``symEq (showBody := false)
+  let s1 ← Signature.forName ``symEq (showBody := true)
+  IO.println s0.wide.toString
+  IO.println "---"
+  IO.println s1.wide.toString
+
+open Lean Verso.Genre.Manual.Block.Docstring in
+/--
+info: Verso.Tests.VersoManual.Docstring.allPos : List Nat → Prop :=
+  fun x =>
+    match x with
+    | [] => True
+    | x :: xs => x > 0 ∧ allPos xs
+---
+Verso.Tests.VersoManual.Docstring.wfPred (n : Nat) : Prop :=
+  if n = 0 then True else wfPred (n / 2)
+-/
+#test_msgs in
+#eval show MetaM Unit from do
+  let sRec ← Signature.forName ``allPos (showBody := true)
+  let sWf ← Signature.forName ``wfPred (showBody := true)
+  IO.println sRec.wide.toString
+  IO.println "---"
+  IO.println sWf.wide.toString
+
+end ShowPropDefs

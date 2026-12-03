@@ -359,8 +359,8 @@ def constructorSignature (signature : Highlighted) : Block where
 end Block
 
 
-meta def Signature.forName [Monad m] [MonadWithOptions m] [MonadEnv m] [MonadMCtx m] [MonadOptions m] [MonadResolveName m] [MonadNameGenerator m] [MonadLiftT MetaM m] [MonadLiftT BaseIO m] [MonadLiftT IO m] [MonadFileMap m] [Alternative m] (name : Name) : m Signature := do
-  let (⟨fmt, infos⟩ : FormatWithInfos) ← withOptions (·.setBool `pp.tagAppFns true) <| Block.Docstring.ppSignature name (constantInfo := false)
+meta def Signature.forName [Monad m] [MonadWithOptions m] [MonadEnv m] [MonadMCtx m] [MonadOptions m] [MonadResolveName m] [MonadNameGenerator m] [MonadLiftT MetaM m] [MonadLiftT BaseIO m] [MonadLiftT IO m] [MonadFileMap m] [Alternative m] (name : Name) (showBody : Bool := false) : m Signature := do
+  let (⟨fmt, infos⟩ : FormatWithInfos) ← withOptions (·.setBool `pp.tagAppFns true) <| Block.Docstring.ppSignature name (constantInfo := false) (showBody := showBody)
 
   let ctx := {
     env           := (← getEnv)
@@ -1410,6 +1410,11 @@ structure DocstringConfig where
   hideFields : Bool := false
   /-- Suppress the constructor of a structure or class. -/
   hideStructureConstructor : Bool := false
+  /--
+  Display the defining body of a `Prop`-valued definition alongside its signature (defaults to the
+  value of option `verso.docstring.showPropDefs`).
+  -/
+  showPropDefs : Bool := false
   /-- Label to show instead of the default. -/
   label : Option String := none
 
@@ -1424,6 +1429,8 @@ meta def DocstringConfig.parse : ArgParse m DocstringConfig :=
       "Warn instead of error on missing docstrings (defaults to value of option `verso.docstring.allowMissing)" <*>
     .flag `hideFields false <*>
     .flag `hideStructureConstructor false <*>
+    .flagM `showPropDefs (verso.docstring.showPropDefs.get <$> getOptions)
+      "Display the defining body of `Prop`-valued definitions (defaults to value of option `verso.docstring.showPropDefs`)" <*>
     .named `label .string true
 
 meta instance : FromArgs DocstringConfig m := ⟨DocstringConfig.parse⟩
@@ -1432,7 +1439,7 @@ end
 
 @[block_command]
 meta def docstring : BlockCommandOf DocstringConfig
-  | ⟨(x, name), allowMissing, hideFields, hideCtor, customLabel⟩ => do
+  | ⟨(x, name), allowMissing, hideFields, hideCtor, showPropDefs, customLabel⟩ => do
     let opts : Options → Options := (verso.docstring.allowMissing.set · allowMissing)
 
     withOptions opts do
@@ -1451,7 +1458,8 @@ meta def docstring : BlockCommandOf DocstringConfig
 
       let declType ← Block.Docstring.DeclType.ofName name (hideFields := hideFields) (hideStructureConstructor := hideCtor)
 
-      let signature ← Signature.forName name
+      let showBody ← if showPropDefs then Block.Docstring.isPropDef name else pure false
+      let signature ← Signature.forName name (showBody := showBody)
 
       let extras ← getExtras name declType
 
