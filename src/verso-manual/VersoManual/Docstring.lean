@@ -1414,6 +1414,11 @@ structure DocstringConfig where
   value of option `verso.docstring.showPropDefs`).
   -/
   showPropDefs : Bool := false
+  /--
+  Display the defining body of a `Type`-valued definition alongside its signature (defaults to the
+  value of option `verso.docstring.showTypeDefs`).
+  -/
+  showTypeDefs : Bool := false
   /-- Label to show instead of the default. -/
   label : Option String := none
 
@@ -1430,6 +1435,8 @@ meta def DocstringConfig.parse : ArgParse m DocstringConfig :=
     .flag `hideStructureConstructor false <*>
     .flagM `showPropDefs (verso.docstring.showPropDefs.get <$> getOptions)
       "Display the defining body of `Prop`-valued definitions (defaults to value of option `verso.docstring.showPropDefs`)" <*>
+    .flagM `showTypeDefs (verso.docstring.showTypeDefs.get <$> getOptions)
+      "Display the defining body of `Type`-valued definitions (defaults to value of option `verso.docstring.showTypeDefs`)" <*>
     .named `label .string true
 
 meta instance : FromArgs DocstringConfig m := ⟨DocstringConfig.parse⟩
@@ -1438,7 +1445,7 @@ end
 
 @[block_command]
 meta def docstring : BlockCommandOf DocstringConfig
-  | ⟨(x, name), allowMissing, hideFields, hideCtor, showPropDefs, customLabel⟩ => do
+  | ⟨(x, name), allowMissing, hideFields, hideCtor, showPropDefs, showTypeDefs, customLabel⟩ => do
     let opts : Options → Options := (verso.docstring.allowMissing.set · allowMissing)
 
     withOptions opts do
@@ -1457,7 +1464,10 @@ meta def docstring : BlockCommandOf DocstringConfig
 
       let declType ← Block.Docstring.DeclType.ofName name (hideFields := hideFields) (hideStructureConstructor := hideCtor)
 
-      let showBody ← if showPropDefs then Block.Docstring.isPropDef name else pure false
+      let showBody ←
+        if showPropDefs && (← Block.Docstring.isPropDef name) then pure true
+        else if showTypeDefs && (← Block.Docstring.isTypeDef name) then pure true
+        else pure false
       let signature ← Signature.forName name (showBody := showBody)
 
       let extras ← getExtras name declType

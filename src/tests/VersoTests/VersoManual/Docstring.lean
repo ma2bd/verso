@@ -138,4 +138,42 @@ Verso.Tests.VersoManual.Docstring.wfPred (n : Nat) : Prop :=
   IO.println "---"
   IO.println sWf.wide.toString
 
+/-- Type alias (`abbrev` returning `Type`). -/
+abbrev NatList : Type := List Nat
+
+/-- Structure (not a `def`). -/
+structure DummyStruct where
+  /-- Dummy field. -/
+  val : Nat
+
+open Lean Verso.Genre.Manual.Block.Docstring in
+/--
+info: MySet: isTypeDef=true
+NatList: isTypeDef=true
+MyProp: isTypeDef=true
+symEq: isTypeDef=false
+emptyMySet: isTypeDef=false
+double: isTypeDef=false
+zeroEq: isTypeDef=false
+DummyStruct: isTypeDef=false
+-/
+#test_msgs in
+#eval show MetaM Unit from do
+  for c in [``MySet, ``NatList, ``MyProp, ``symEq, ``emptyMySet, ``double, ``zeroEq, ``DummyStruct] do
+    IO.println s!"{c.getString!}: isTypeDef={← isTypeDef c}"
+
+open Lean Verso.Genre.Manual.Block.Docstring in
+/--
+info: Verso.Tests.VersoManual.Docstring.MySet (α : Type) : Type := α → Prop
+---
+Verso.Tests.VersoManual.Docstring.NatList : Type := List Nat
+-/
+#test_msgs in
+#eval show MetaM Unit from do
+  let s1 ← Signature.forName ``MySet (showBody := true)
+  let s2 ← Signature.forName ``NatList (showBody := true)
+  IO.println s1.wide.toString
+  IO.println "---"
+  IO.println s2.wide.toString
+
 end ShowPropDefs
