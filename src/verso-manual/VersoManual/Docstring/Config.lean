@@ -24,6 +24,11 @@ register_option verso.docstring.allowMissing : Bool := {
   descr := "Whether to accept missing documentation. If false, missing docstrings are errors rather than warnings."
 }
 
+register_option verso.docstring.showPropDefs : Bool := {
+  defValue := false
+  descr := "Whether to display the defining body of `Prop`-valued definitions (`def` and `abbrev`) alongside their signature."
+}
+
 namespace Verso.Genre.Manual.Docstring
 
 def getElabMarkdown [Monad m] [MonadOptions m] : m Bool := do
@@ -34,3 +39,6 @@ def getAllowDeprecated [Monad m] [MonadOptions m] : m Bool := do
 
 def getAllowMissing [Monad m] [MonadOptions m] : m Bool := do
   return (← getOptions).get verso.docstring.allowMissing.name verso.docstring.allowMissing.defValue
+
+def getShowPropDefs [Monad m] [MonadOptions m] : m Bool := do
+  return (← getOptions).get verso.docstring.showPropDefs.name verso.docstring.showPropDefs.defValue
