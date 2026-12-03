@@ -46,6 +46,16 @@ public def isPropDef (c : Name) : MetaM Bool := do
     return (← Meta.whnf body).isProp
 
 /--
+Whether `c` is a `Type`-valued (non-`Prop` `Sort`) definition (`def` or `abbrev`, not a structure
+or inductive).
+-/
+public def isTypeDef (c : Name) : MetaM Bool := do
+  let .defnInfo di ← getConstInfo c | return false
+  Meta.forallTelescope di.type fun _ body => do
+    let b ← Meta.whnf body
+    return b.isSort && !b.isProp
+
+/--
 Extract a readable value expression for a definition `c`.
 
 For non-recursive safe definitions, this is `di.value`. For recursive safe definitions, this uses
